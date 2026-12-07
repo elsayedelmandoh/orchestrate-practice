@@ -38,3 +38,7 @@ The agent runs with a fixed random seed and temperature 0 where the model suppor
 - `src/tools.py` - tools the agent can call
 - `output/` - the agent's output file (this is a submission artifact)
 - `logs/` - run logs
+
+## Author
+
+Elsayed Elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
