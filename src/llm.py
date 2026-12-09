@@ -29,6 +29,9 @@ class ToolCall:
     id: str
     name: str
     arguments: str  # raw JSON string exactly as the model sent it
+    # Some providers attach data to a call that has to come back with it.
+    # Gemini puts a thought signature here; dropping it makes the next request 400.
+    extra_content: dict | None = None
 
 
 @dataclass
@@ -43,14 +46,17 @@ def assistant_message(reply: Reply) -> dict[str, Any]:
     """Turn a Reply back into the message shape the API expects in history."""
     message: dict[str, Any] = {"role": "assistant", "content": reply.content or ""}
     if reply.tool_calls:
-        message["tool_calls"] = [
-            {
+        calls = []
+        for call in reply.tool_calls:
+            echoed = {
                 "id": call.id,
                 "type": "function",
                 "function": {"name": call.name, "arguments": call.arguments},
             }
-            for call in reply.tool_calls
-        ]
+            if call.extra_content is not None:
+                echoed["extra_content"] = call.extra_content
+            calls.append(echoed)
+        message["tool_calls"] = calls
     return message
 
 
@@ -78,11 +84,13 @@ def _parse(response: requests.Response) -> Reply:
         arguments = function.get("arguments")
         if not isinstance(arguments, str):
             arguments = json.dumps(arguments if arguments is not None else {})
+        extra = raw.get("extra_content")
         calls.append(
             ToolCall(
                 id=str(raw.get("id") or f"call_{index}"),
                 name=str(function.get("name") or ""),
                 arguments=arguments,
+                extra_content=extra if isinstance(extra, dict) else None,
             )
         )
 

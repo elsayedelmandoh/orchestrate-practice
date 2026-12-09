@@ -40,6 +40,11 @@ becomes `output/result.txt`.
 - Assistant messages are put back into the history in the API's own shape
   (`assistant_message()` in `src/llm.py`), including the tool calls, because the
   next request needs the call ids to match the tool results.
+- A provider can attach data to a tool call that has to travel back with it.
+  Gemini puts a thought signature in `extra_content.google.thought_signature`
+  and rejects the next request with HTTP 400 if it is dropped, so the client
+  keeps `extra_content` and echoes it. OpenAI sends nothing there, and the
+  field is simply absent.
 
 ## Tool results
 
