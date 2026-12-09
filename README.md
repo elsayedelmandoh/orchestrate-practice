@@ -2,9 +2,14 @@
 
 24-hour hackathon agent. Built for HackerRank Orchestrate December '26.
 
+The agent takes one task, reasons over it with a model, calls tools when they
+help, and writes a final answer to `output/result.txt`. The loop is bounded by a
+step limit, a wall-clock budget and a cap on repeated tool failures, so a bad
+model turn cannot hang a run.
+
 ## Setup
 
-1. Python 3.11+ installed.
+1. Python 3.10+ installed.
 2. Create a virtual environment and install dependencies:
 
    ```
@@ -18,26 +23,64 @@
 ## Run
 
 ```
-python src/main.py
+python src/main.py                                   # task from input/task.txt
+python src/main.py "the task text"                   # task on the command line
+python src/main.py --task-file input/task.txt         # task from a file
+cat input/task.txt | python src/main.py --task-file -  # task from stdin
 ```
 
-Output is written to `output/`. Logs are written to `logs/`.
+Output is written to `output/`: `result.txt` holds the answer, `run.json` holds
+the run (status, steps, tool calls, and the step trace). Logs are written to
+`logs/run.log`.
+
+Exit codes: `0` answer written, `2` no key or bad setting, `3` step limit, `4`
+time budget, `5` repeated tool failures, `6` model request failed, `7` no task.
+`docs/failure-modes.md` has the details.
+
+## Run it without a key
+
+`scripts/mock_model_server.py` is a small OpenAI-compatible server that proves the
+loop end to end, over the same HTTP path a real provider uses:
+
+```
+python scripts/mock_model_server.py --port 8765
+```
+
+```
+OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 OPENAI_MODEL=mock python src/main.py "What is 21 * 2?"
+```
+
+## Tests
+
+```
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
 
 ## Secrets
 
-All keys come from environment variables (see `.env.example`). No keys are hardcoded anywhere in the code.
+All keys come from environment variables (see `.env.example`). No keys are
+hardcoded anywhere in the code, and no key is written to the log or to
+`run.json`.
 
 ## Determinism
 
-The agent runs with a fixed random seed and temperature 0 where the model supports it, so the same input gives the same output.
+The agent runs with a fixed random seed and temperature 0 where the model supports
+it, so the same input gives the same output.
 
 ## Project layout
 
-- `src/main.py` - entry point
-- `src/agent.py` - the agent loop (reasoning + tool calls)
-- `src/tools.py` - tools the agent can call
-- `output/` - the agent's output file (this is a submission artifact)
+- `src/main.py` - entry point: reads the task, runs the agent, writes the output
+- `src/agent.py` - the agent loop (model call, tool calls, limits)
+- `src/llm.py` - chat-completions client for any OpenAI-compatible endpoint
+- `src/tools.py` - the tools the agent can call, with their schemas
+- `src/config.py` - settings and keys from the environment
+- `scripts/mock_model_server.py` - mock model for a key-free end-to-end run
+- `tests/` - loop, tool and end-to-end tests
+- `input/` - task files (`task.example.txt` shows the shape)
+- `output/` - `result.txt` and `run.json` (submission artifacts)
 - `logs/` - run logs
+- `docs/` - `agent-loop.md`, `running.md`, `failure-modes.md`
 
 ## Author
 

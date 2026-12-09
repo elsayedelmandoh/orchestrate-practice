@@ -1,0 +1,12 @@
+A support inbox has three open tickets. Decide which one to answer first and
+write a short reply to it.
+
+Tickets:
+- #4821 from a customer whose invoice was charged twice in November. Angry tone,
+  written three days ago.
+- #4822 from a reseller asking for the current price list. Written this morning.
+- #4823 from a customer reporting the mobile app crashes on login. Written an hour
+  ago, five other customers have reported the same crash today.
+
+Give the ticket number you would answer first, the reason in two sentences, and
+the reply text.
