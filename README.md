@@ -37,6 +37,19 @@ Exit codes: `0` answer written, `2` no key or bad setting, `3` step limit, `4`
 time budget, `5` repeated tool failures, `6` model request failed, `7` no task.
 `docs/failure-modes.md` has the details.
 
+## Batch mode: a dataset in, a submission CSV out
+
+The Orchestrate starter repos give a `dataset/` folder and want one row per input
+row in `dataset/output.csv`. `src/batch.py` runs the loop once per row:
+
+```
+python src/batch.py --challenge challenge.example.json --limit 3
+python src/batch.py --challenge challenge.example.json --delay 5
+```
+
+File names, id column, output columns and the prompt all come from the challenge
+JSON, so a new challenge needs no code change. `docs/batch-mode.md` explains it.
+
 ## Run it without a key
 
 `scripts/mock_model_server.py` is a small OpenAI-compatible server that proves the
@@ -75,13 +88,15 @@ it, so the same input gives the same output.
 - `src/llm.py` - chat-completions client for any OpenAI-compatible endpoint
 - `src/tools.py` - the tools the agent can call, with their schemas
 - `src/config.py` - settings and keys from the environment
+- `src/batch.py` - run the loop over a dataset and write the submission CSV
 - `scripts/mock_model_server.py` - mock model for a key-free end-to-end run
 - `scripts/list_models.py` - ask the provider which models your key can call
 - `tests/` - loop, tool and end-to-end tests
-- `input/` - task files (`task.example.txt` shows the shape)
+- `challenge.example.json`, `prompts/`, `dataset/` - batch mode: rows in, `output.csv` out
+- `input/` - single-task files (`task.example.txt` shows the shape)
 - `output/` - `result.txt` and `run.json` (submission artifacts)
 - `logs/` - run logs
-- `docs/` - `agent-loop.md`, `running.md`, `failure-modes.md`
+- `docs/` - `agent-loop.md`, `running.md`, `failure-modes.md`, `batch-mode.md`
 
 ## Author
 

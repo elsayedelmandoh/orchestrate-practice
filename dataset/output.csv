@@ -1,0 +1,4 @@
+request_id,decision,reason
+R1,approve,"The user has 3000 in the account, which is sufficient to cover the 1200 USD laptop and the 900 rent due in 3 days."
+R2,reject,"The user has only 45 in the account, which is insufficient to pay the 60 USD electricity bill due tomorrow."
+R3,approve,"The user has 2000 available and no other bills this month, which is sufficient to cover the 400 USD flight."

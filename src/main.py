@@ -111,6 +111,7 @@ def write_outputs(
     duration_s: float,
     trace: list[dict],
     started_at: str,
+    usage: dict | None = None,
 ) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "result.txt").write_text(text, encoding="utf-8")
@@ -125,6 +126,7 @@ def write_outputs(
         "steps": steps,
         "tool_calls": tool_calls,
         "duration_s": round(duration_s, 2),
+        "usage": usage or {},
         "task": task,
         "trace": _trim(trace),
     }
@@ -195,6 +197,7 @@ def run(args: argparse.Namespace) -> int:
             duration_s=time.monotonic() - started,
             trace=agent.trace,
             started_at=started_at,
+            usage=agent.usage,
         )
         print(f"error: {exc}", file=sys.stderr)
         print(f"wrote {out_dir / 'run.json'} (status failed, exit {code})")
@@ -213,6 +216,7 @@ def run(args: argparse.Namespace) -> int:
         duration_s=result.duration_s,
         trace=agent.trace,
         started_at=started_at,
+        usage=result.usage,
     )
     print(
         f"done -> {out_dir / 'result.txt'} "

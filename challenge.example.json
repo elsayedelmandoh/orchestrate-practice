@@ -1,0 +1,14 @@
+{
+  "dataset_dir": "dataset",
+  "input_file": "requests.csv",
+  "id_column": "request_id",
+  "output_columns": ["request_id", "decision", "reason"],
+  "prompt_template": "prompts/row.example.md",
+  "answer_schema": {
+    "decision": "one of: approve, reject, escalate",
+    "reason": "one sentence, grounded in the row"
+  },
+  "usage_report": "code/evaluation/usage_report.md",
+  "price_per_1m_input": 0,
+  "price_per_1m_output": 0
+}

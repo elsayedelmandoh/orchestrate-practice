@@ -40,6 +40,7 @@ class Reply:
 
     content: str = ""
     tool_calls: list[ToolCall] = field(default_factory=list)
+    usage: dict[str, int] = field(default_factory=dict)
 
 
 def assistant_message(reply: Reply) -> dict[str, Any]:
@@ -97,7 +98,27 @@ def _parse(response: requests.Response) -> Reply:
     content = message.get("content") or ""
     if not isinstance(content, str):
         content = json.dumps(content)
-    return Reply(content=content, tool_calls=calls)
+
+    usage = data.get("usage") or {}
+    return Reply(
+        content=content,
+        tool_calls=calls,
+        usage={
+            "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+            "completion_tokens": int(usage.get("completion_tokens") or 0),
+        },
+    )
+
+
+def _retry_after(response: requests.Response) -> float | None:
+    """The delay a provider asked for, when it says so."""
+    raw = (response.headers or {}).get("Retry-After")
+    if not raw:
+        return None
+    try:
+        return max(0.0, float(str(raw).strip()))
+    except ValueError:
+        return None
 
 
 class ChatModel:
@@ -110,7 +131,9 @@ class ChatModel:
         model: str,
         timeout: float = 60.0,
         max_retries: int = 2,
+        max_rate_limit_retries: int = 4,
         backoff: float = 2.0,
+        max_backoff: float = 60.0,
         session: requests.Session | None = None,
     ) -> None:
         self.api_key = api_key
@@ -118,7 +141,9 @@ class ChatModel:
         self.model = model
         self.timeout = timeout
         self.max_retries = max_retries
+        self.max_rate_limit_retries = max_rate_limit_retries
         self.backoff = backoff
+        self.max_backoff = max_backoff
         self._session = session or requests.Session()
 
     def _headers(self) -> dict[str, str]:
@@ -150,9 +175,17 @@ class ChatModel:
                 self._wait(attempt, f"network error ({exc})")
                 continue
 
-            if response.status_code in RETRY_STATUS and attempt <= self.max_retries:
-                self._wait(attempt, f"HTTP {response.status_code}")
-                continue
+            if response.status_code in RETRY_STATUS:
+                # A free tier runs into 429s constantly, so rate limits get more
+                # attempts than a broken server does.
+                allowed = (
+                    self.max_rate_limit_retries
+                    if response.status_code == 429
+                    else self.max_retries
+                )
+                if attempt <= allowed:
+                    self._wait(attempt, f"HTTP {response.status_code}", _retry_after(response))
+                    continue
 
             if response.status_code >= 400:
                 raise ModelError(
@@ -162,7 +195,8 @@ class ChatModel:
 
             return _parse(response)
 
-    def _wait(self, attempt: int, reason: str) -> None:
-        delay = self.backoff * attempt
+    def _wait(self, attempt: int, reason: str, retry_after: float | None = None) -> None:
+        delay = retry_after if retry_after is not None else self.backoff * attempt
+        delay = min(delay, self.max_backoff)
         logging.warning("model call retry %d in %.1fs: %s", attempt, delay, reason)
         time.sleep(delay)

@@ -56,6 +56,7 @@ class AgentResult:
     tool_calls: int
     duration_s: float
     transcript: list[dict] = field(default_factory=list)
+    usage: dict[str, int] = field(default_factory=dict)
 
 
 class Agent:
@@ -82,6 +83,7 @@ class Agent:
         self.trace: list[dict] = []
         self.tool_calls = 0
         self.messages: list[dict] = []
+        self.usage = {"model_calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
 
     def run(self) -> AgentResult:
         started = self._clock()
@@ -103,6 +105,9 @@ class Agent:
 
             logging.info("step %d: calling model", step)
             reply = self.model.complete(self.messages, specs)
+            self.usage["model_calls"] += 1
+            self.usage["prompt_tokens"] += int((reply.usage or {}).get("prompt_tokens", 0))
+            self.usage["completion_tokens"] += int((reply.usage or {}).get("completion_tokens", 0))
             self.messages.append(assistant_message(reply))
             entry: dict[str, Any] = {"step": step, "content": reply.content, "tool_calls": []}
 
@@ -115,6 +120,7 @@ class Agent:
                     tool_calls=self.tool_calls,
                     duration_s=self._clock() - started,
                     transcript=self.messages,
+                    usage=dict(self.usage),
                 )
 
             for call in reply.tool_calls:
