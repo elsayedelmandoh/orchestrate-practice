@@ -73,6 +73,26 @@ $env:OPENAI_API_KEY="mock"; $env:OPENAI_BASE_URL="http://127.0.0.1:8765/v1"; $en
 The run should print `done -> output/result.txt (2 steps, 1 tool calls, ...)` and
 `output/result.txt` should say `The tool computed 21 * 2 = 42.`
 
+### Scripting a longer mock run
+
+`--plan` plays a list of turns from a JSON file, so a multi-tool run can be
+rehearsed without a provider: each turn is either a set of tool calls or a final
+answer, and `{tool_1}`, `{tool_2}` in a final answer are replaced by the outputs
+of those tool calls.
+
+```
+python scripts/mock_model_server.py --port 8765 --plan scripts/mock_plan.example.json
+```
+
+```
+OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 OPENAI_MODEL=mock python src/main.py "Summarise the repo"
+```
+
+The example plan reads `requirements.txt`, lists `src/`, and computes 15% of 240,
+so `output/result.txt` comes back with all three tool outputs in it. That is the
+same loop, tool dispatch and output path a real model uses; only the model's
+answers are scripted.
+
 ## Running against a real model
 
 With `OPENAI_API_KEY` in `.env`:

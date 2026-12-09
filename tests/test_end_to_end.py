@@ -24,20 +24,27 @@ def _load_mock_server():
 
 
 @pytest.fixture()
-def mock_model_url():
+def mock_server():
+    """Start mock servers on free ports; returns a function that gives the base URL."""
     module = _load_mock_server()
-    server = module.serve(0)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{server.server_address[1]}/v1"
-    finally:
+    servers = []
+
+    def start(plan=None):
+        server = module.serve(0, plan)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        servers.append(server)
+        return f"http://127.0.0.1:{server.server_address[1]}/v1"
+
+    yield start
+
+    for server in servers:
         server.shutdown()
         server.server_close()
 
 
-def test_loop_runs_against_the_mock_server(tmp_path, mock_model_url):
-    model = ChatModel(api_key="mock", base_url=mock_model_url, model="mock", timeout=10)
+def test_loop_runs_against_the_mock_server(tmp_path, mock_server):
+    model = ChatModel(api_key="mock", base_url=mock_server(), model="mock", timeout=10)
     result = Agent(task="What is 21 * 2?", model=model, tools=make_tools(tmp_path)).run()
 
     assert result.tool_calls == 1
@@ -45,9 +52,23 @@ def test_loop_runs_against_the_mock_server(tmp_path, mock_model_url):
     assert "42" in result.text
 
 
-def test_main_writes_result_and_run_json(tmp_path, mock_model_url, monkeypatch):
+def test_plan_script_drives_several_tools(tmp_path, mock_server):
+    plan = [
+        {"tool_calls": [{"name": "write_file", "arguments": {"path": "a.txt", "content": "hi"}}]},
+        {"tool_calls": [{"name": "read_file", "arguments": {"path": "a.txt"}}]},
+        {"final": "the file said {tool_2}"},
+    ]
+    model = ChatModel(api_key="mock", base_url=mock_server(plan), model="mock", timeout=10)
+    result = Agent(task="write and read a file", model=model, tools=make_tools(tmp_path)).run()
+
+    assert result.tool_calls == 2
+    assert result.steps == 3
+    assert result.text == "the file said hi"
+
+
+def test_main_writes_result_and_run_json(tmp_path, mock_server, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "mock")
-    monkeypatch.setenv("OPENAI_BASE_URL", mock_model_url)
+    monkeypatch.setenv("OPENAI_BASE_URL", mock_server())
     monkeypatch.setenv("OPENAI_MODEL", "mock")
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     out_dir = tmp_path / "output"

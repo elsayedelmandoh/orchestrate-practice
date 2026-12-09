@@ -7,18 +7,61 @@ result is in the conversation it gets a final answer. Nothing leaves the machine
 
     OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 \
     OPENAI_MODEL=mock python src/main.py "What is 21 * 2?"
+
+Pass `--plan plan.json` to script a longer run: a list of turns, each either a
+list of tool calls or a final answer. `{tool_1}` in a final answer is replaced by
+the output of the first tool call, `{tool_2}` by the second, and so on.
+
+    python scripts/mock_model_server.py --port 8765 --plan scripts/mock_plan.example.json
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 EXPRESSION = "21 * 2"
+TOOL_REFERENCE = re.compile(r"\{tool_(\d+)\}")
 
 
-def build_reply(messages: list[dict]) -> dict:
+def _render(template: str, messages: list[dict]) -> str:
+    """Replace {tool_N} with the Nth tool output in the conversation."""
+    outputs = [str(message.get("content", "")) for message in messages if message.get("role") == "tool"]
+
+    def replace(match: re.Match) -> str:
+        index = int(match.group(1))
+        return outputs[index - 1] if 0 < index <= len(outputs) else ""
+
+    return TOOL_REFERENCE.sub(replace, template)
+
+
+def _plan_reply(plan: list[dict], messages: list[dict]) -> dict:
+    step = sum(1 for message in messages if message.get("role") == "assistant")
+    if step >= len(plan):
+        return {"role": "assistant", "content": "mock plan finished"}
+    turn = plan[step]
+    if not turn.get("tool_calls"):
+        return {"role": "assistant", "content": _render(str(turn.get("final", "")), messages)}
+    calls = [
+        {
+            "id": f"call_{step}_{index}",
+            "type": "function",
+            "function": {
+                "name": spec["name"],
+                "arguments": json.dumps(spec.get("arguments") or {}),
+            },
+        }
+        for index, spec in enumerate(turn["tool_calls"])
+    ]
+    return {"role": "assistant", "content": str(turn.get("content", "")), "tool_calls": calls}
+
+
+def build_reply(messages: list[dict], plan: list[dict] | None = None) -> dict:
+    if plan:
+        return _plan_reply(plan, messages)
+
     tool_messages = [message for message in messages if message.get("role") == "tool"]
     if not tool_messages:
         return {
@@ -43,6 +86,8 @@ def build_reply(messages: list[dict]) -> dict:
 
 
 class MockHandler(BaseHTTPRequestHandler):
+    plan: list[dict] | None = None
+
     def do_POST(self) -> None:  # noqa: N802 (http.server naming)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
@@ -52,7 +97,7 @@ class MockHandler(BaseHTTPRequestHandler):
             self.send_error(400, "body is not JSON")
             return
 
-        reply = build_reply(body.get("messages") or [])
+        reply = build_reply(body.get("messages") or [], self.plan)
         payload = {
             "id": "mock-completion",
             "object": "chat.completion",
@@ -77,8 +122,12 @@ class MockHandler(BaseHTTPRequestHandler):
         print("mock: " + (fmt % args), file=sys.stderr)
 
 
-def serve(port: int = 8765) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer(("127.0.0.1", port), MockHandler)
+def _handler_class(plan: list[dict] | None):
+    return type("PlannedMockHandler", (MockHandler,), {"plan": plan})
+
+
+def serve(port: int = 8765, plan: list[dict] | None = None) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", port), _handler_class(plan))
     print(f"mock model listening on http://127.0.0.1:{server.server_address[1]}/v1", file=sys.stderr)
     return server
 
@@ -86,8 +135,15 @@ def serve(port: int = 8765) -> ThreadingHTTPServer:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Mock OpenAI-compatible model server.")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--plan", help="JSON file with the turns to play.")
     args = parser.parse_args()
-    server = serve(args.port)
+
+    plan = None
+    if args.plan:
+        with open(args.plan, encoding="utf-8") as handle:
+            plan = json.load(handle)
+
+    server = serve(args.port, plan)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
