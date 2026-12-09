@@ -58,7 +58,9 @@ python scripts/log_turn.py --tool "Codex CLI" --prompt "<the message>" \
 ```
 
 Before the session starts, delete the practice entries so the uploaded file holds
-only the challenge session: `rm log.txt`, then log the `SESSION START` entry.
+only the challenge session: `rm log.txt`, then `python scripts/log_turn.py
+--session-start --tool "<your harness>"`. The first entry of the uploaded file has
+to be that `SESSION START` line.
 
 Two things the grader checks and a redacted log still satisfies: the entry exists,
 and `tool=` is a real harness name. A heading is redacted too, so a key pasted into
@@ -80,4 +82,25 @@ grep -c "sk-" log.txt    # 0
 - [ ] `python scripts/package.py` reports no problems
 - [ ] `log.txt` has a `SESSION START` entry and one entry per turn
 - [ ] no key in `log.txt`, in the zip, or in the CSV
-- [ ] the three files are uploaded before Sunday 13:30 Cairo
+- [ ] the three files are uploaded before the Sunday 14:30 Cairo deadline (target 13:45)
+
+## Sunday: the order that matters
+
+The submission has to be in before the interview can start, so the order is fixed.
+
+| Time (Cairo) | What |
+| --- | --- |
+| Sat 14:30 | The challenge email arrives. Read the problem statement before writing code |
+| Sun 13:45 | Target: all three files uploaded |
+| Sun 14:30 | Hard deadline: the submission closes |
+| Sun 15:30 | Hard deadline: you can start the AI interview up to this time, not after it |
+
+The 30 minutes run from when you start, so starting at 15:00 finishes at 15:30, and
+starting at 15:29 still starts. Starting late is the risk: a broken upload at 15:25
+leaves no time for the interview.
+
+Before the interview: microphone and camera working, the repo open at `src/agent.py`,
+and `README.md` and this file beside it.
+
+Times are HackerRank's UTC times converted to Cairo: the challenge opens and closes
+at 12:30 UTC, and the interview closes at 13:30 UTC.
