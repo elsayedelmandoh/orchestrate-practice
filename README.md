@@ -76,6 +76,7 @@ it, so the same input gives the same output.
 - `src/tools.py` - the tools the agent can call, with their schemas
 - `src/config.py` - settings and keys from the environment
 - `scripts/mock_model_server.py` - mock model for a key-free end-to-end run
+- `scripts/list_models.py` - ask the provider which models your key can call
 - `tests/` - loop, tool and end-to-end tests
 - `input/` - task files (`task.example.txt` shows the shape)
 - `output/` - `result.txt` and `run.json` (submission artifacts)

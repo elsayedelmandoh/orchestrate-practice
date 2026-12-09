@@ -14,7 +14,7 @@ from typing import Mapping
 OPENAI_BASE_URL_DEFAULT = "https://api.openai.com/v1"
 OPENAI_MODEL_DEFAULT = "gpt-4o-mini"
 GEMINI_BASE_URL_DEFAULT = "https://generativelanguage.googleapis.com/v1beta/openai"
-GEMINI_MODEL_DEFAULT = "gemini-2.0-flash"
+GEMINI_MODEL_DEFAULT = "gemini-3.5-flash-lite"
 
 # Limits are defaults, not the point of the exercise: a challenge that needs more
 # steps or a longer budget raises them through the environment.

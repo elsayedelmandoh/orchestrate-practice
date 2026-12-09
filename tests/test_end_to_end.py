@@ -119,3 +119,13 @@ def test_model_error_is_reported_in_run_json(tmp_path, monkeypatch):
     run = json.loads((out_dir / "run.json").read_text())
     assert run["status"] == "failed"
     assert "failed" in run["error"]
+
+
+def test_list_models_works_against_the_mock(mock_server):
+    spec = importlib.util.spec_from_file_location("list_models", ROOT / "scripts" / "list_models.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    found = module.list_models("openai", "mock", mock_server(), timeout=10)
+
+    assert [name for name, _ in found] == ["mock", "mock-echo"]

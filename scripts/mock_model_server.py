@@ -88,6 +88,29 @@ def build_reply(messages: list[dict], plan: list[dict] | None = None) -> dict:
 class MockHandler(BaseHTTPRequestHandler):
     plan: list[dict] | None = None
 
+    def _send_json(self, payload: dict, status: int = 200) -> None:
+        data = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server naming)
+        """Answer the models endpoint, so scripts/list_models.py can be tried offline."""
+        if self.path.rstrip("/").endswith("/models"):
+            self._send_json(
+                {
+                    "object": "list",
+                    "data": [
+                        {"id": "mock", "object": "model"},
+                        {"id": "mock-echo", "object": "model"},
+                    ],
+                }
+            )
+            return
+        self.send_error(404, "not found")
+
     def do_POST(self) -> None:  # noqa: N802 (http.server naming)
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
@@ -111,12 +134,7 @@ class MockHandler(BaseHTTPRequestHandler):
             ],
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
         }
-        data = json.dumps(payload).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        self._send_json(payload)
 
     def log_message(self, fmt: str, *args) -> None:
         print("mock: " + (fmt % args), file=sys.stderr)

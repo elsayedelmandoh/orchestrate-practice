@@ -106,7 +106,20 @@ with an unknown-model error, set `OPENAI_MODEL` to one your key can use.
 
 With a Gemini key instead, set `GEMINI_API_KEY` and leave `OPENAI_API_KEY` empty;
 the run then goes through Gemini's OpenAI-compatible endpoint with
-`gemini-2.0-flash` unless `GEMINI_MODEL` says otherwise.
+`gemini-3.5-flash-lite` unless `GEMINI_MODEL` says otherwise.
+
+## Which model can my key call?
+
+Model names change, and a free-tier key cannot call every model. Ask the
+provider instead of guessing:
+
+```
+python scripts/list_models.py
+```
+
+It prints every model the key can answer a prompt with, then the model the
+run would use right now. Put a name from that list in `GEMINI_MODEL` (or
+`OPENAI_MODEL`) if the default is not there.
 
 ## Tests
 
