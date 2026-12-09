@@ -8,3 +8,5 @@ output/*
 logs/*
 !logs/.gitkeep
 data/
+dist/
+log.txt

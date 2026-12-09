@@ -47,9 +47,14 @@ Everything challenge-specific lives in one JSON file (`challenge.example.json`):
 | `id_column` | Column that identifies a row, e.g. `request_id` |
 | `output_columns` | Exact header the grader expects, in order |
 | `prompt_template` | Markdown with `{row}` and `{schema}` placeholders |
-| `answer_schema` | Key to meaning, rendered into `{schema}` |
+| `answer_schema` | Key to meaning, rendered into `{schema}`. An entry can be a plain meaning, or `{"meaning": ..., "allowed": [...]}` |
 | `usage_report` | Where to write the usage report |
 | `price_per_1m_input`, `price_per_1m_output` | Optional, for the cost estimate |
+
+When an entry lists `allowed` values, the prompt shows them and any answer outside
+the set is counted as incomplete and printed as a warning, so a grader's enum
+column cannot quietly fill with values it will reject. The value is kept in the
+CSV rather than blanked, so a bad row is visible instead of invisible.
 
 Change the file names, columns and prompt there and no code moves.
 

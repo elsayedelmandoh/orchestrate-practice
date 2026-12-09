@@ -7,6 +7,8 @@ call does not end the run. Filesystem tools are confined to a working directory.
 from __future__ import annotations
 
 import ast
+import csv
+import io
 import json
 import logging
 import operator
@@ -19,6 +21,7 @@ import requests
 MAX_FILE_BYTES = 200_000
 MAX_OUTPUT_CHARS = 4_000
 MAX_LIST_ENTRIES = 200
+MAX_CSV_SCAN_ROWS = 200_000
 HTTP_TIMEOUT_S = 20
 
 
@@ -142,6 +145,49 @@ def make_tools(root: Path) -> dict[str, Tool]:
         body = response.text[: max(200, min(max_chars, MAX_OUTPUT_CHARS))]
         return f"HTTP {response.status_code} from {url}\n{body}"
 
+    def csv_query(path: str, column: str = "", value: str = "", limit: int = 20) -> str:
+        """Filter a CSV by one column, or sample it when no column is given."""
+        target = _safe_path(root, path)
+        if not target.is_file():
+            raise ToolError(f"{path!r} is not a file")
+        try:
+            limit = max(1, min(int(limit), 100))
+        except (TypeError, ValueError):
+            raise ToolError("limit must be a whole number")
+
+        matches: list[dict] = []
+        scanned = 0
+        total = 0
+        with target.open(newline="", encoding="utf-8", errors="replace") as handle:
+            reader = csv.DictReader(handle)
+            fields = list(reader.fieldnames or [])
+            if column and column not in fields:
+                raise ToolError(
+                    f"{path!r} has no column {column!r}. Columns: {', '.join(fields[:40])}"
+                )
+            needle = str(value).lower()
+            for row in reader:
+                scanned += 1
+                if scanned > MAX_CSV_SCAN_ROWS:
+                    break
+                if column and needle not in str(row.get(column, "")).lower():
+                    continue
+                total += 1
+                if len(matches) < limit:
+                    matches.append(row)
+
+        header = f"{scanned} rows scanned, {total} matching"
+        if scanned >= MAX_CSV_SCAN_ROWS:
+            header += f" (stopped at {MAX_CSV_SCAN_ROWS} rows)"
+        if not matches:
+            return header + "\n(no matching rows)"
+
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=fields, lineterminator="\n", extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(matches)
+        return header + f", showing {len(matches)}\n" + buffer.getvalue()
+
     def calculate(expression: str) -> str:
         try:
             tree = ast.parse(expression, mode="eval")
@@ -187,6 +233,24 @@ def make_tools(root: Path) -> dict[str, Tool]:
                 "required": [],
             },
             func=list_files,
+        ),
+        Tool(
+            name="csv_query",
+            description=(
+                "Search a CSV file in the dataset by one column value, or sample it. "
+                "Returns the matching rows as CSV plus how many rows were scanned."
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "CSV path, relative to the working directory."},
+                    "column": {"type": "string", "description": "Column to filter on. Leave empty to sample rows."},
+                    "value": {"type": "string", "description": "Case-insensitive substring to look for in that column."},
+                    "limit": {"type": "integer", "description": "Maximum rows to return (default 20, max 100)."},
+                },
+                "required": ["path"],
+            },
+            func=csv_query,
         ),
         Tool(
             name="http_get",

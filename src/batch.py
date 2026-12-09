@@ -51,7 +51,8 @@ class Challenge:
     id_column: str
     output_columns: list[str]
     prompt_template: Path
-    answer_schema: dict[str, str] = field(default_factory=dict)
+    answer_schema: dict[str, Any] = field(default_factory=dict)
+    allowed_values: dict[str, list[str]] = field(default_factory=dict)
     usage_report: Path | None = None
     price_per_1m_input: float = 0.0
     price_per_1m_output: float = 0.0
@@ -60,6 +61,12 @@ class Challenge:
     def load(cls, path: Path) -> "Challenge":
         data = json.loads(path.read_text(encoding="utf-8"))
         base = path.resolve().parent
+        schema = dict(data.get("answer_schema") or {})
+        allowed = {
+            key: list(spec["allowed"])
+            for key, spec in schema.items()
+            if isinstance(spec, dict) and spec.get("allowed")
+        }
         report = data.get("usage_report")
         return cls(
             dataset_dir=(base / data.get("dataset_dir", "dataset")).resolve(),
@@ -67,7 +74,8 @@ class Challenge:
             id_column=data.get("id_column", "request_id"),
             output_columns=list(data["output_columns"]),
             prompt_template=(base / data["prompt_template"]).resolve(),
-            answer_schema=dict(data.get("answer_schema") or {}),
+            answer_schema=schema,
+            allowed_values=allowed,
             usage_report=(base / report).resolve() if report else None,
             price_per_1m_input=float(data.get("price_per_1m_input") or 0.0),
             price_per_1m_output=float(data.get("price_per_1m_output") or 0.0),
@@ -89,11 +97,22 @@ def write_rows(path: Path, columns: list[str], rows: list[dict[str, str]]) -> No
             writer.writerow({column: row.get(column, "") for column in columns})
 
 
-def render_prompt(template: str, row: dict[str, str], schema: dict[str, str]) -> str:
+def _meaning(spec: Any) -> str:
+    """A schema entry is either the meaning, or a dict with meaning and allowed values."""
+    if isinstance(spec, dict):
+        meaning = str(spec.get("meaning", "")).strip()
+        allowed = spec.get("allowed") or []
+        if allowed:
+            meaning += f" (one of: {', '.join(str(item) for item in allowed)})"
+        return meaning
+    return str(spec)
+
+
+def render_prompt(template: str, row: dict[str, str], schema: dict[str, Any]) -> str:
     row_text = "\n".join(
         f"- {key}: {value}" for key, value in row.items() if str(value or "").strip()
     )
-    schema_text = "\n".join(f"- {key}: {meaning}" for key, meaning in schema.items())
+    schema_text = "\n".join(f"- {key}: {_meaning(spec)}" for key, spec in schema.items())
     return template.replace("{row}", row_text).replace("{schema}", schema_text)
 
 
@@ -139,6 +158,7 @@ def write_usage_report(
         "",
         f"- Model: `{config.provider}:{config.model}`",
         f"- Rows written: {stats['rows_done']} ({stats['rows_ok']} complete, {stats['rows_failed']} incomplete)",
+        f"- Rows with a value outside the allowed set: {stats['rows_invalid']}",
         f"- Model calls: {stats['model_calls']}",
         f"- Tool calls: {stats['tool_calls']}",
         f"- Input tokens: {input_tokens}",
@@ -241,6 +261,7 @@ def run(args: argparse.Namespace) -> int:
         "tool_calls": 0,
         "prompt_tokens": 0,
         "completion_tokens": 0,
+        "rows_invalid": 0,
         "duration_s": 0.0,
     }
     started = time.monotonic()
@@ -278,6 +299,17 @@ def run(args: argparse.Namespace) -> int:
         stats["prompt_tokens"] += agent.usage.get("prompt_tokens", 0)
         stats["completion_tokens"] += agent.usage.get("completion_tokens", 0)
         stats["tool_calls"] += agent.tool_calls
+        invalid = {
+            column: cells.get(column, "")
+            for column, allowed in challenge.allowed_values.items()
+            if cells.get(column) and cells[column] not in allowed
+        }
+        if invalid:
+            complete = False
+            stats["rows_invalid"] += 1
+            logging.warning("row %s has values outside the allowed set: %s", row_id, invalid)
+            print(f"    warning: {row_id} outside the allowed set: {invalid}")
+
         stats["rows_done"] += 1
         stats["rows_ok" if complete else "rows_failed"] += 1
         results[row_id] = {challenge.id_column: row_id, **cells}

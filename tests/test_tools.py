@@ -66,7 +66,14 @@ def test_unknown_tool_and_bad_arguments_are_errors_not_crashes(tools):
 def test_tool_specs_are_stable_and_complete(tools):
     names = [spec["function"]["name"] for spec in tool_specs(tools)]
     assert names == sorted(names)
-    assert set(names) == {"calculate", "http_get", "list_files", "read_file", "write_file"}
+    assert set(names) == {
+        "calculate",
+        "csv_query",
+        "http_get",
+        "list_files",
+        "read_file",
+        "write_file",
+    }
     for spec in tool_specs(tools):
         assert spec["type"] == "function"
         assert spec["function"]["parameters"]["type"] == "object"
@@ -75,3 +82,58 @@ def test_tool_specs_are_stable_and_complete(tools):
 def test_tool_error_type_is_raised_by_the_function_itself(tools):
     with pytest.raises(ToolError):
         tools["read_file"].func("missing.txt")
+
+
+def _write_csv(tmp_path, name="data.csv", text=None):
+    path = tmp_path / name
+    path.write_text(
+        text
+        or "id,kind,amount\nA1,rent,900\nA2,food,40\nA3,rent,1200\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_csv_query_filters_by_column(tools, tmp_path):
+    _write_csv(tmp_path)
+    output, ok = run_tool(tools, "csv_query", '{"path": "data.csv", "column": "kind", "value": "rent"}')
+
+    assert ok is True
+    assert "2 matching" in output
+    assert "A1" in output and "A3" in output and "A2" not in output
+
+
+def test_csv_query_is_case_insensitive(tools, tmp_path):
+    _write_csv(tmp_path)
+    output, ok = run_tool(tools, "csv_query", '{"path": "data.csv", "column": "kind", "value": "RENT"}')
+    assert ok is True
+    assert "2 matching" in output
+
+
+def test_csv_query_samples_when_no_column_is_given(tools, tmp_path):
+    _write_csv(tmp_path)
+    output, ok = run_tool(tools, "csv_query", '{"path": "data.csv", "limit": 2}')
+    assert ok is True
+    assert "3 rows scanned" in output
+    assert "showing 2" in output
+
+
+def test_csv_query_reports_an_unknown_column(tools, tmp_path):
+    _write_csv(tmp_path)
+    output, ok = run_tool(tools, "csv_query", '{"path": "data.csv", "column": "nope", "value": "x"}')
+    assert ok is False
+    assert "has no column" in output
+    assert "id, kind, amount" in output
+
+
+def test_csv_query_says_when_nothing_matches(tools, tmp_path):
+    _write_csv(tmp_path)
+    output, ok = run_tool(tools, "csv_query", '{"path": "data.csv", "column": "kind", "value": "travel"}')
+    assert ok is True
+    assert "no matching rows" in output
+
+
+def test_csv_query_stays_inside_the_working_directory(tools):
+    output, ok = run_tool(tools, "csv_query", '{"path": "../outside.csv"}')
+    assert ok is False
+    assert "outside the working directory" in output

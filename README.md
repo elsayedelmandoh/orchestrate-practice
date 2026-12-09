@@ -63,6 +63,19 @@ python scripts/mock_model_server.py --port 8765
 OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 OPENAI_MODEL=mock python src/main.py "What is 21 * 2?"
 ```
 
+## Submission artifacts
+
+`AGENTS.md` is the contract for AI coding tools in this repo: every turn goes into
+`log.txt`, which is the scored chat transcript.
+
+```
+python scripts/log_turn.py --session-start --tool "Codex CLI"   # once per session
+python scripts/log_turn.py --tool "Codex CLI" --prompt "..." --summary "..."
+python scripts/package.py --out dist/code.zip                    # build + check the zip
+```
+
+`docs/submission.md` has the packaging rules and the pre-flight checklist.
+
 ## Tests
 
 ```
@@ -91,12 +104,15 @@ it, so the same input gives the same output.
 - `src/batch.py` - run the loop over a dataset and write the submission CSV
 - `scripts/mock_model_server.py` - mock model for a key-free end-to-end run
 - `scripts/list_models.py` - ask the provider which models your key can call
+- `scripts/log_turn.py` - append a turn to `log.txt`, with keys redacted
+- `scripts/package.py` - build the submission zip and check it against the rules
 - `tests/` - loop, tool and end-to-end tests
 - `challenge.example.json`, `prompts/`, `dataset/` - batch mode: rows in, `output.csv` out
 - `input/` - single-task files (`task.example.txt` shows the shape)
 - `output/` - `result.txt` and `run.json` (submission artifacts)
 - `logs/` - run logs
-- `docs/` - `agent-loop.md`, `running.md`, `failure-modes.md`, `batch-mode.md`
+- `docs/` - `agent-loop.md`, `running.md`, `failure-modes.md`, `batch-mode.md`, `submission.md`
+- `AGENTS.md` - the rules an AI coding tool follows in this repo
 
 ## Author
 

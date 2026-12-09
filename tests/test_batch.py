@@ -165,3 +165,42 @@ def test_prompt_gets_the_row_and_the_schema(challenge_dir):
     assert "- request_id: R9" in prompt
     assert "- question: why?" in prompt
     assert "- decision: approve or reject" in prompt
+
+
+def _allow_only(challenge_dir, allowed):
+    path = challenge_dir / "challenge.json"
+    config = json.loads(path.read_text())
+    config["answer_schema"] = {
+        "decision": {"meaning": "the call", "allowed": allowed},
+        "reason": "one sentence",
+    }
+    path.write_text(json.dumps(config), encoding="utf-8")
+
+
+def test_allowed_values_are_shown_in_the_prompt(challenge_dir, mock_server):
+    _allow_only(challenge_dir, ["approve", "reject"])
+    challenge = batch.Challenge.load(challenge_dir / "challenge.json")
+
+    prompt = batch.render_prompt(
+        challenge.prompt_template.read_text(), {"request_id": "R1"}, challenge.answer_schema
+    )
+
+    assert "the call (one of: approve, reject)" in prompt
+
+
+def test_value_outside_the_allowed_set_is_counted(challenge_dir, mock_server):
+    _allow_only(challenge_dir, ["approve", "reject"])
+    code = _run(challenge_dir, mock_server, [{"final": '{"decision": "maybe", "reason": "unsure"}'}])
+
+    assert code == batch.EXIT_ROWS_FAILED
+    report = (challenge_dir / "code" / "evaluation" / "usage_report.md").read_text()
+    assert "Rows with a value outside the allowed set: 3" in report
+
+
+def test_value_inside_the_allowed_set_stays_complete(challenge_dir, mock_server):
+    _allow_only(challenge_dir, ["approve", "reject"])
+    code = _run(challenge_dir, mock_server, [{"final": ANSWER}])
+
+    assert code == batch.EXIT_OK
+    report = (challenge_dir / "code" / "evaluation" / "usage_report.md").read_text()
+    assert "Rows with a value outside the allowed set: 0" in report

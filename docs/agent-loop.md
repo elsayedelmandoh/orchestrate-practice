@@ -86,6 +86,7 @@ back without re-running it. Trace strings are trimmed at 4000 characters each.
 | `read_file` | Read a UTF-8 file under the repo root, up to 200 KB |
 | `write_file` | Write a UTF-8 file, creating folders |
 | `list_files` | List a directory |
+| `csv_query` | Filter a dataset CSV by one column (case-insensitive substring), or sample it; says how many rows it scanned |
 | `http_get` | GET a URL, return status and the start of the body |
 | `calculate` | Arithmetic through `ast`, no `eval`: numbers, `+ - * / // % **`, `abs/round/min/max/sum` |
 
