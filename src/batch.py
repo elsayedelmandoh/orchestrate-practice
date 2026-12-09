@@ -189,6 +189,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", help="Where to write the CSV. Default: <dataset>/output.csv")
     parser.add_argument("--force", action="store_true", help="Redo rows that already have output.")
     parser.add_argument("--logs-dir", default=str(ROOT / "logs"))
+    parser.add_argument("--dry-run", action="store_true", help="Print the rendered prompt for the first row and stop.")
+    parser.add_argument("--tool", default="orchestrate-practice", help="Name written to the transcript's tool= line.")
+    parser.add_argument("--transcript-path", default=str(ROOT / "log.txt"))
+    parser.add_argument("--no-transcript", action="store_true")
     return parser
 
 
@@ -229,6 +233,13 @@ def run(args: argparse.Namespace) -> int:
     if args.limit:
         rows = rows[: args.limit]
 
+    template = challenge.prompt_template.read_text(encoding="utf-8")
+    if args.dry_run:
+        row = rows[0]
+        print(f"prompt for row {row.get(challenge.id_column)!r} (no model call made):\n")
+        print(render_prompt(template, row, challenge.answer_schema))
+        return EXIT_OK
+
     try:
         config = load_config()
     except ConfigError as exc:
@@ -245,7 +256,6 @@ def run(args: argparse.Namespace) -> int:
             if row.get(challenge.id_column)
         }
 
-    template = challenge.prompt_template.read_text(encoding="utf-8")
     model = ChatModel(
         api_key=config.api_key,
         base_url=config.base_url,
@@ -330,6 +340,28 @@ def run(args: argparse.Namespace) -> int:
         f"wrote {out_path} ({stats['rows_done']} rows: {stats['rows_ok']} complete, "
         f"{stats['rows_failed']} incomplete) and {report_path}"
     )
+    if not args.no_transcript:
+        try:
+            from transcript import append_entry
+
+            append_entry(
+                tool=args.tool,
+                prompt=f"Run the agent over {input_path.name} ({len(rows)} rows)",
+                summary=(
+                    f"Batch run over {len(rows)} rows: {stats['rows_done']} written, "
+                    f"{stats['rows_ok']} complete, {stats['rows_failed']} incomplete, "
+                    f"{stats['model_calls']} model calls, {stats['tool_calls']} tool calls, "
+                    f"{stats['prompt_tokens']} input and {stats['completion_tokens']} output tokens."
+                ),
+                actions=[
+                    f"ran python src/batch.py --challenge {args.challenge}",
+                    f"wrote {out_path}",
+                    f"wrote {report_path}",
+                ],
+                path=args.transcript_path,
+            )
+        except OSError as exc:
+            print(f"warning: could not write the transcript entry: {exc}", file=sys.stderr)
     return EXIT_OK if stats["rows_failed"] == 0 else EXIT_ROWS_FAILED
 
 

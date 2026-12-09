@@ -13,7 +13,7 @@ Deadline: Sunday 13 December 2026, 13:30 Cairo. The challenge opens Saturday
 | --- | --- | --- |
 | `code.zip` | The code package | `python scripts/package.py --out dist/code.zip` |
 | `output.csv` | One row per input row, exact columns | `python src/batch.py --challenge challenge.json` |
-| `log.txt` | The AI-tool transcript, scored | `python scripts/log_turn.py` after every turn |
+| `log.txt` | The AI-tool transcript, scored | written by every run, plus `python scripts/log_turn.py` for the turn itself |
 
 ## Packaging rules, and how the script enforces them
 
@@ -45,13 +45,20 @@ python scripts/package.py --root code --out code.zip
 
 `log.txt` lives in the repo root and is append-only. Every turn gets an entry with
 the user's prompt, a short summary, the actions taken, and a `tool=` line naming the
-exact harness. Use the helper, which redacts keys before writing:
+exact harness.
+
+`src/main.py` and `src/batch.py` write their own entry after every run, so the
+record does not depend on remembering. For the turn itself (the message, the
+reasoning, the edits) use the helper, which redacts keys the same way:
 
 ```
 python scripts/log_turn.py --session-start --tool "Codex CLI"
 python scripts/log_turn.py --tool "Codex CLI" --prompt "<the message>" \
     --summary "<what you did>" --action "edited src/batch.py"
 ```
+
+Before the session starts, delete the practice entries so the uploaded file holds
+only the challenge session: `rm log.txt`, then log the `SESSION START` entry.
 
 Two things the grader checks and a redacted log still satisfies: the entry exists,
 and `tool=` is a real harness name. A heading is redacted too, so a key pasted into

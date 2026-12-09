@@ -66,11 +66,15 @@ OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 OPENAI_MODEL=mock p
 ## Submission artifacts
 
 `AGENTS.md` is the contract for AI coding tools in this repo: every turn goes into
-`log.txt`, which is the scored chat transcript.
+`log.txt`, which is the scored chat transcript. The runners append their own entry
+after each run (`--no-transcript` to skip), so a run is recorded even when nobody
+writes a log line by hand.
 
 ```
 python scripts/log_turn.py --session-start --tool "Codex CLI"   # once per session
 python scripts/log_turn.py --tool "Codex CLI" --prompt "..." --summary "..."
+python scripts/inspect_dataset.py --dataset dataset              # draft challenge.json
+python src/batch.py --challenge challenge.json --dry-run         # show the prompt, no model call
 python scripts/package.py --out dist/code.zip                    # build + check the zip
 ```
 
@@ -102,9 +106,11 @@ it, so the same input gives the same output.
 - `src/tools.py` - the tools the agent can call, with their schemas
 - `src/config.py` - settings and keys from the environment
 - `src/batch.py` - run the loop over a dataset and write the submission CSV
+- `src/transcript.py` - the one log.txt entry format, used by the scripts and the runners
 - `scripts/mock_model_server.py` - mock model for a key-free end-to-end run
 - `scripts/list_models.py` - ask the provider which models your key can call
 - `scripts/log_turn.py` - append a turn to `log.txt`, with keys redacted
+- `scripts/inspect_dataset.py` - read a dataset folder and draft `challenge.json`
 - `scripts/package.py` - build the submission zip and check it against the rules
 - `tests/` - loop, tool and end-to-end tests
 - `challenge.example.json`, `prompts/`, `dataset/` - batch mode: rows in, `output.csv` out

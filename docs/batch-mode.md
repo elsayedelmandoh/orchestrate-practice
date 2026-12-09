@@ -87,6 +87,25 @@ python scripts/mock_model_server.py --port 8765 --plan scripts/mock_plan.example
 OPENAI_API_KEY=mock OPENAI_BASE_URL=http://127.0.0.1:8765/v1 OPENAI_MODEL=mock python src/batch.py --challenge challenge.example.json --limit 1
 ```
 
+## Saturday: the dataset swap in one command
+
+The challenge file is the only thing that changes when the real dataset lands.
+
+```
+python scripts/inspect_dataset.py --dataset dataset      # lists each CSV, writes challenge.draft.json
+python src/batch.py --challenge challenge.json --dry-run  # prints the rendered prompt for row 1
+python src/batch.py --challenge challenge.json --limit 3  # three rows, checks the shape and quota
+python src/batch.py --challenge challenge.json            # the whole dataset
+```
+
+`inspect_dataset.py` prints every CSV with its columns, row count and a sample row,
+takes the output columns from a template `output.csv` when the repo ships one,
+guesses the id column, and writes the draft. The only human parts left are the
+prompt wording in `prompts/row.md` and the meaning of each answer column.
+
+`--dry-run` renders the exact prompt for the first row without calling the model,
+so a broken template or a missing column shows up before any quota is spent.
+
 ## Where this lands in the real repo
 
 The starter repo puts code in `code/` and the report in `code/evaluation/`. This

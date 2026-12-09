@@ -83,7 +83,8 @@ def test_session_start_entry_has_no_prompt_section():
     assert "tool=opencode" in entry
 
 
-def test_log_turn_appends_and_never_rewrites(tmp_path):
+def test_log_turn_appends_and_never_rewrites(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGENT_TRANSCRIPT", "1")
     log = tmp_path / "log.txt"
 
     log_turn.main(["--tool", "Codex CLI", "--prompt", "first", "--log", str(log)])

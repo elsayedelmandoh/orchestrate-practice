@@ -56,6 +56,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--task-file", help="Read the task from this file ('-' for stdin).")
     parser.add_argument("--out-dir", default=str(ROOT / "output"), help="Where result.txt and run.json go.")
     parser.add_argument("--logs-dir", default=str(ROOT / "logs"), help="Where run.log goes.")
+    parser.add_argument("--tool", default="orchestrate-practice", help="Name written to the transcript's tool= line.")
+    parser.add_argument("--transcript-path", default=str(ROOT / "log.txt"), help="Transcript to append the run to.")
+    parser.add_argument("--no-transcript", action="store_true", help="Do not write a transcript entry.")
     return parser
 
 
@@ -201,6 +204,12 @@ def run(args: argparse.Namespace) -> int:
         )
         print(f"error: {exc}", file=sys.stderr)
         print(f"wrote {out_dir / 'run.json'} (status failed, exit {code})")
+        log_run(
+            args,
+            task=task,
+            summary=f"The run failed with exit {code}: {exc}. No answer was written.",
+            actions=["ran python src/main.py", f"wrote {out_dir / 'run.json'}"],
+        )
         return code
 
     write_outputs(
@@ -222,7 +231,35 @@ def run(args: argparse.Namespace) -> int:
         f"done -> {out_dir / 'result.txt'} "
         f"({result.steps} steps, {result.tool_calls} tool calls, {result.duration_s:.1f}s)"
     )
+    log_run(
+        args,
+        task=task,
+        summary=(
+            f"Ran the agent loop on one task: {result.steps} steps, {result.tool_calls} tool calls, "
+            f"{result.usage.get('prompt_tokens', 0)} input and {result.usage.get('completion_tokens', 0)} "
+            f"output tokens in {result.duration_s:.1f}s."
+        ),
+        actions=["ran python src/main.py", f"wrote {out_dir / 'result.txt'}"],
+    )
     return EXIT_OK
+
+
+def log_run(args: argparse.Namespace, *, task: str, summary: str, actions: list[str]) -> None:
+    """Append this run to the scored transcript, unless it was switched off."""
+    if getattr(args, "no_transcript", False):
+        return
+    try:
+        from transcript import append_entry
+
+        append_entry(
+            tool=args.tool,
+            prompt=task,
+            summary=summary,
+            actions=actions,
+            path=args.transcript_path,
+        )
+    except OSError as exc:
+        print(f"warning: could not write the transcript entry: {exc}", file=sys.stderr)
 
 
 def _last_assistant_text(transcript: list[dict]) -> str:

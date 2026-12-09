@@ -27,7 +27,11 @@ secret.
 
 - Append only. Never rewrite, reorder or delete earlier entries.
 - One entry per user turn, plus one `SESSION START` entry per session.
-- Write entries with the helper, which redacts keys before writing:
+- `src/main.py` and `src/batch.py` append an entry themselves after every run, so a
+  run cannot go unrecorded. They redact keys on the way in. Pass `--no-transcript`
+  (or set `AGENT_TRANSCRIPT=0`) for a throwaway run that must stay out of the file.
+- Write the turn itself, and any run you did not start from those two scripts, with
+  the helper, which redacts the same way:
 
   ```
   python scripts/log_turn.py --session-start --tool "Codex CLI"

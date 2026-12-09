@@ -9,6 +9,12 @@ if str(SRC) not in sys.path:
 
 
 @pytest.fixture(autouse=True)
+def no_transcript(monkeypatch):
+    """Keep test runs out of log.txt, the file that gets uploaded as the transcript."""
+    monkeypatch.setenv("AGENT_TRANSCRIPT", "0")
+
+
+@pytest.fixture(autouse=True)
 def no_dotenv(monkeypatch):
     """Keep tests off the developer's .env, which can hold a real key.
 

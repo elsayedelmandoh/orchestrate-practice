@@ -33,7 +33,10 @@ To keep the task out of the command line, copy `input/task.example.txt` to
 | `output/run.json` | Status, provider and model, steps, tool calls, duration, the task, and the step trace |
 | `logs/run.log` | One line per step, tool call and retry |
 
-`--out-dir` and `--logs-dir` move the first two.
+`--out-dir` and `--logs-dir` move the first two. Each run also appends one entry to
+`log.txt` in the repo root, the transcript the submission is scored on:
+`--tool "Codex CLI"` sets the harness name on the entry, `--transcript-path` writes
+somewhere else, and `--no-transcript` (or `AGENT_TRANSCRIPT=0`) skips it.
 
 ## Exit codes
 
