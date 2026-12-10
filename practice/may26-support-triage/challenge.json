@@ -1,0 +1,41 @@
+{
+  "dataset_dir": "support_tickets",
+  "input_file": "support_tickets.csv",
+  "id_column": "Issue",
+  "output_columns": [
+    "issue",
+    "subject",
+    "company",
+    "response",
+    "product_area",
+    "status",
+    "request_type",
+    "justification"
+  ],
+  "prompt_template": "../prompt.row.md",
+  "answer_schema": {
+    "issue": "copy from the row, verbatim (the Issue field)",
+    "subject": "copy from the row, verbatim, including when it is empty",
+    "company": "copy from the row, verbatim",
+    "response": "user-facing answer grounded only in the support corpus under data/",
+    "product_area": "the most relevant support category for the ticket",
+    "status": {
+      "meaning": "answer directly or hand off to a human",
+      "allowed": [
+        "replied",
+        "escalated"
+      ]
+    },
+    "request_type": {
+      "meaning": "best-fit classification of the request",
+      "allowed": [
+        "product_issue",
+        "feature_request",
+        "bug",
+        "invalid"
+      ]
+    },
+    "justification": "concise explanation of the decision and the response"
+  },
+  "usage_report": "code/evaluation/usage_report.md"
+}

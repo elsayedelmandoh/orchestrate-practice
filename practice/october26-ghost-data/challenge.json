@@ -1,0 +1,23 @@
+{
+  "dataset_dir": "dataset",
+  "input_file": "deletion_requests.csv",
+  "id_column": "case_id",
+  "output_columns": [
+    "case_id",
+    "deletion_status",
+    "steps_json"
+  ],
+  "prompt_template": "../prompt.row.md",
+  "answer_schema": {
+    "deletion_status": {
+      "meaning": "whether the deletion is really complete",
+      "allowed": [
+        "COMPLETE",
+        "INCOMPLETE",
+        "NOT_APPLICABLE"
+      ]
+    },
+    "steps_json": "ordered JSON array of step objects with the fields problem_statement.md requires (step_no, phase, system_id, resource_id, operation, state, plus evidence and policy fields)"
+  },
+  "usage_report": "code/evaluation/usage_report.md"
+}

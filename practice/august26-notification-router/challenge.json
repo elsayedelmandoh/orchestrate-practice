@@ -1,0 +1,44 @@
+{
+  "dataset_dir": "dataset",
+  "input_file": "messages.csv",
+  "id_column": "message_id",
+  "output_columns": [
+    "message_id",
+    "action",
+    "message_type",
+    "reason",
+    "confidence",
+    "evidence_message_ids"
+  ],
+  "prompt_template": "../prompt.row.md",
+  "answer_schema": {
+    "action": {
+      "meaning": "how this message should be handled for this user",
+      "allowed": [
+        "notify",
+        "digest",
+        "mute"
+      ]
+    },
+    "message_type": {
+      "meaning": "best-fit message category",
+      "allowed": [
+        "personal",
+        "urgent",
+        "event",
+        "payment",
+        "business_update",
+        "promotion",
+        "greeting",
+        "forward",
+        "spam",
+        "scam",
+        "unknown"
+      ]
+    },
+    "reason": "short human-readable explanation for the decision",
+    "confidence": "number from 0 to 1, written as a string",
+    "evidence_message_ids": "semicolon-separated historical message ids used as evidence, or none"
+  },
+  "usage_report": "code/evaluation/usage_report.md"
+}

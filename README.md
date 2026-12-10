@@ -117,3 +117,16 @@ it, so the same input gives the same output.
 ## Author
 
 Elsayed Elmandoh - NLP/LLM Engineer - [elsayedelmandoh.github.io](https://elsayedelmandoh.github.io/)
+
+## Practice editions
+
+`practice/` holds the five archived Orchestrate editions (May, June, August,
+September, October 2026) with their problem statements, datasets and a
+`challenge.json` each, so batch mode can run them:
+
+```
+python src/batch.py --challenge practice/september26-buy-or-wait/challenge.json --limit 3
+```
+
+`practice/README.md` says what each edition asks for, how to score yourself against
+its labeled rows, and where the gaps are.

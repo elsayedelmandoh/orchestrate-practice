@@ -10,3 +10,6 @@ logs/*
 data/
 dist/
 log.txt
+
+# practice editions: upstream May repo ships its support corpus in data/
+!practice/may26-support-triage/data/

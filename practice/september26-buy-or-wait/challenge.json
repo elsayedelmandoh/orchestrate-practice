@@ -1,0 +1,43 @@
+{
+  "dataset_dir": "dataset",
+  "input_file": "requests.csv",
+  "id_column": "request_id",
+  "output_columns": [
+    "request_id",
+    "amount_safe_to_pay",
+    "affordability_status",
+    "recommended_payment_method",
+    "payment_plan",
+    "earliest_date_for_full_payment",
+    "spending_changes_needed",
+    "decision_explanation"
+  ],
+  "prompt_template": "../prompt.row.md",
+  "answer_schema": {
+    "amount_safe_to_pay": "largest amount the user can safely pay on the request date, in the user's home currency",
+    "affordability_status": {
+      "meaning": "whether the request is affordable now, with a plan, later, or not at all",
+      "allowed": [
+        "affordable_now",
+        "affordable_with_plan",
+        "affordable_later",
+        "not_affordable"
+      ]
+    },
+    "recommended_payment_method": {
+      "meaning": "the safest way to proceed",
+      "allowed": [
+        "full_payment",
+        "partial_payment",
+        "installments",
+        "wait",
+        "not_recommended"
+      ]
+    },
+    "payment_plan": "payments in chronological order as YYYY-MM-DD:amount, separated by |, or none",
+    "earliest_date_for_full_payment": "earliest date the full amount is safe as one payment (YYYY-MM-DD), empty when it never becomes safe",
+    "spending_changes_needed": "up to three stop:<event_id> or reduce_to:<event_id>:<amount> entries separated by |, or none",
+    "decision_explanation": "short explanation of the recommendation and the facts behind it"
+  },
+  "usage_report": "code/evaluation/usage_report.md"
+}
