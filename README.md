@@ -1,27 +1,29 @@
-# HackerRank Orchestrate — December 2026 edition, finished
+# HackerRank Orchestrate December 2026: campaign budget agent
 
-The December edition of Orchestrate is done. This repository holds the working solution, the
+The December edition of Orchestrate is finished. This repository holds the working solution, the
 evaluator, the reports, and the three files that go to HackerRank.
 
-**The deliverables are in [`docs/deliverables/`](./docs/deliverables/):** `code.zip`,
-`output.csv`, `chat_transcript.zip`, and `interview-brief.md`.
+## Table of Contents
 
-## What was built
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Setup](#setup)
+- [Contributing](#contributing)
+- [Author](#author)
 
-An agent that answers one budget request at a time for the December problem, "Are the Campaigns
-Working?". For each of the 500 scored requests it assembles the evidence — the campaign brief,
-the client's eligible scopes, the ads, the delivery records, the outcome and secondary reports,
-the spend limits, any completed A/B comparison and the video segment metrics — all filtered to
-the request's `as_of` cutoff. Python does the retrieval and the arithmetic; one model call
-reasons over the evidence for four requests at a time and returns a plan: which ads to fund, in
-which scope, for how much, what the metrics were, what to keep or change in the creative, what
-comparison to run next, and which records support each claim.
+## Overview
 
-Two checks run over the result. `code/validate.py` checks the output contract row by row.
-`code/evaluate.py` re-derives the numbers from the dataset and gives one verdict per scored case
-on evidence, reasoning and decision.
+The problem is "Are the Campaigns Working?": across 30 client campaigns, decide which ads to fund,
+where to run them, and how to split each client's remaining budget, while respecting a secondary
+metric the client wants protected. The answer is one plan per request for 500 scored requests.
 
-## Final numbers
+The solution assembles the evidence for each request, then has one model call reason over four
+requests at a time. Python does the retrieval and the arithmetic; the model does the judgment. Two
+checks run over the result: a validator for the output contract, and an evaluator that re-derives
+the numbers from the dataset and gives one verdict per scored case.
+
+The deliverables are in [`docs/deliverables/`](./docs/deliverables/): `code.zip`, `output.csv`,
+`chat_transcript.zip`, and `interview-brief.md`.
 
 | Measure | Result |
 | --- | --- |
@@ -30,42 +32,35 @@ on evidence, reasoning and decision.
 | Evaluator | 496 pass, 2 warn, 2 fail out of 500 |
 | Model calls | 158 (157 answered, one batch retried), 3.18 rows per call |
 | Tokens | 2,453,330 input, 683,237 output, 3.14M total, 6,273 per request |
-| Cost at list rates | USD 2.44 (USD 0.0049 per request); the run itself was on the free tier, so nothing was charged |
+| Cost at list rates | USD 2.44 (USD 0.0049 per request); the run was on the free tier, so nothing was charged |
 | Model | `gemini-3.5-flash-lite`, one call per four requests |
 
-The two failures are funded placements missing from `decision_metrics_json`; the two warnings are
-requests left with no allocation. Both are written up, with the other weak points, in
-[`code/DESIGN.md`](./code/DESIGN.md).
+## Key Features
 
-## Reproducing `output.csv`
+**Evidence assembled in Python, not by the model.** For each request the agent joins the campaign
+brief, the client's eligible scopes, the ads, the delivery records, the outcome and secondary
+reports, the spend limits, any completed A/B comparison and the video segment metrics, all filtered
+to the request's `as_of` cutoff. Records published after the cutoff are kept and labelled, because
+several requests ask why a pending result cannot change today's booking.
 
-```bash
-export GEMINI_API_KEY=<your Google AI Studio key>
-python3 code/main.py --batch-size 4 --delay 1
-```
+**Four requests per model call.** The free tier allows 500 requests a day per model, so one call per
+row would consume the entire day with no room for a retry. Batching cut the run to 158 calls and
+also produced steadier answers than one row at a time.
 
-That writes `output.csv` at the repository root, one row per scored request, rewriting the file
-after every batch so an interrupted run loses at most one batch. Re-running skips rows already
-present. The solution uses only the Python standard library, so there is nothing to install.
+**Constraints enforced in code, then re-checked independently.** Allocations to ineligible scopes
+are dropped, allocations above a cap are clamped, anything over budget is trimmed, and every
+adjustment is recorded in the run log. The evaluator then re-checks the written row from the
+dataset, so an adjustment is visible rather than silent.
 
-Checks:
+**A deterministic evaluator.** It recomputes cost per qualifying outcome, the pooled secondary
+rate, the cap compliance and the budget reconciliation from the records, and checks that every
+cited id belongs to that case. A model judging its own output would agree with itself; recomputing
+can actually fail, and it did, which is what drove the two prompt fixes during the run.
 
-```bash
-python3 code/validate.py --csv output.csv
-python3 code/evaluate.py --csv output.csv --out code/evaluation/evaluation.md
-python3 code/report.py --usage runs/usage.jsonl --out code/evaluation/usage_report.md
-```
+### The supplied data
 
-[`code/README.md`](./code/README.md) is the solution README (setup, the reproduce command, how
-comparisons are used, how the evaluator reviews decisions, and what makes a rerun differ).
-[`code/DESIGN.md`](./code/DESIGN.md) explains every part of the design, the alternatives that
-were rejected and why, the failure modes, and the measured numbers.
-
-## The supplied data
-
-The performance figures are synthetic. Each request is a separate client decision from the
-campaign archive: `case_id` finds the evidence for a request, `campaign_id` finds the shared
-brief.
+The performance figures are synthetic. Each request is a separate client decision from the campaign
+archive: `case_id` finds the evidence for a request, `campaign_id` finds the shared brief.
 
 | File or folder | Contents |
 | --- | --- |
@@ -85,33 +80,33 @@ brief.
 
 The complete challenge contract is in [`problem_statement.md`](./problem_statement.md).
 
-## Output contract
+### Output contract
 
 ```text
 case_id,allocations_json,unallocated_budget_usd,decision_metrics_json,creative_recommendations_json,comparisons_json,evidence_refs_json,rationale
 ```
 
-500 data rows, one per scored `case_id`. Each `_json` column is a JSON array of objects; `[]`
-means empty, `null` means pending or undefined, `0` means a measured zero. The
+500 data rows, one per scored `case_id`. Each `_json` column is a JSON array of objects; `[]` means
+empty, `null` means pending or undefined, `0` means a measured zero. The
 [JSON field guide](./dataset/output_json.md) has one example per column.
 
-## Evaluation reports
+### Evaluation reports
 
 Two reports ship inside `code.zip` and in the repository:
 
-- `code/evaluation/evaluation.md` — one verdict per scored case, with the reason and the steps.
-- `code/evaluation/usage_report.md` — model calls, tokens, per-request averages and cost for the
-  run that produced the submitted CSV.
+- `code/evaluation/evaluation.md`: one verdict per scored case, with the reason and the steps.
+- `code/evaluation/usage_report.md`: model calls, tokens, per-request averages and cost for the run
+  that produced the submitted CSV.
 
-## The development transcript
+### The development transcript
 
 `log.txt` sits beside [`AGENTS.md`](./AGENTS.md), append-only, with a `SESSION START` block and one
 block per turn carrying `User Prompt`, `Agent Response Summary`, `Actions` and `Context`. It was
 written turn by turn during the session, with `tool=OpenCode` and `model=gemini-3.5-flash-lite`.
 
 The coding-agent sessions are exported under `agent-trace/opencode/`. This OpenCode version has no
-`session export` command, so the sessions that worked on this checkout were exported from the
-local session database as structured JSON, with the API key redacted.
+`session export` command, so the sessions that worked on this checkout were exported from the local
+session database as structured JSON, with the API key redacted.
 
 ```text
 chat_transcript.zip
@@ -119,7 +114,7 @@ chat_transcript.zip
 └── agent-trace.zip
 ```
 
-## The practice editions
+### The practice editions
 
 The five archived practice editions from earlier in the month are still on the `main` branch under
 `practice/`: `august26-notification-router`, `june26-evidence-review`, `may26-support-triage`,
@@ -127,9 +122,49 @@ The five archived practice editions from earlier in the month are still on the `
 `dataset/` and `code/`, and they were the dry runs that shaped the harness this edition uses.
 Nothing on this branch removes or rewrites them.
 
-## Submitting
+## Setup
 
-The three files in `docs/deliverables/` go to the December challenge page on HackerRank:
-`code.zip`, `output.csv` and `chat_transcript.zip`. Upload in the browser or through Orchestrate
-MCP; both accept the same prepared files. After a successful submission the AI interview opens for
-one hour, 30 minutes, camera on.
+The solution uses only the Python standard library, so there is nothing to install.
+
+```bash
+export GEMINI_API_KEY=<your Google AI Studio key>
+```
+
+One command reproduces `output.csv`:
+
+```bash
+python3 code/main.py --batch-size 4 --delay 1
+```
+
+That writes `output.csv` at the repository root, one row per scored request, rewriting the file
+after every batch so an interrupted run loses at most one batch. Re-running skips rows already
+present.
+
+Checks:
+
+```bash
+python3 code/validate.py --csv output.csv
+python3 code/evaluate.py --csv output.csv --out code/evaluation/evaluation.md
+python3 code/report.py --usage runs/usage.jsonl --out code/evaluation/usage_report.md
+```
+
+How the solution uses comparison results, how the evaluator reviews decisions, and what makes a
+rerun differ are documented in [`code/README.md`](./code/README.md), which is the solution README
+that ships inside `code.zip`. [`code/DESIGN.md`](./code/DESIGN.md) explains every part of the
+design, the alternatives that were rejected and why, the failure modes, and the measured numbers.
+
+## Contributing
+
+The edition is finished, so the branch is frozen for the submission. If you want to take the
+harness further: work on a branch, run `code/validate.py` and `code/evaluate.py` before proposing
+anything, and keep the challenge-specific parts in the challenge file rather than in the code. The
+known weak points, including the two evaluator failures and the net-value arithmetic, are written
+up in [`code/DESIGN.md`](./code/DESIGN.md) and are the obvious place to start.
+
+## Author
+
+**Elsayed Elmandoh**
+
+- Site: [https://elsayedelmandoh.github.io/](https://elsayedelmandoh.github.io/)
+- GitHub: [https://github.com/elsayedelmandoh](https://github.com/elsayedelmandoh)
+- LinkedIn: [https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/](https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/)

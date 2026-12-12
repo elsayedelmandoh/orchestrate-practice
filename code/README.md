@@ -1,4 +1,4 @@
-# Campaign budget agent — HackerRank Orchestrate, December 2026
+# Campaign budget agent: HackerRank Orchestrate, December 2026
 
 One plan per scored marketing request: which ads to fund, in which scope, for how much,
 what to keep or test in the creative, and the evidence behind each call.
@@ -6,6 +6,16 @@ what to keep or test in the creative, and the evidence behind each call.
 The agent is a deterministic retrieval layer plus one model call per request. Retrieval,
 joins, metric arithmetic, CSV writing, validation and the evaluator are plain Python; the
 model reasons over an assembled evidence pack and returns one JSON object.
+
+## Table of Contents
+
+- [Setup](#setup)
+- [One command to reproduce `output.csv`](#one-command-to-reproduce-outputcsv)
+- [Checking a run](#checking-a-run)
+- [How the agent uses comparisons](#how-the-agent-uses-comparisons)
+- [How the evaluator reviews decisions](#how-the-evaluator-reviews-decisions)
+- [Cost, determinism and reproducibility](#cost-determinism-and-reproducibility)
+- [Author](#author)
 
 ## Setup
 
@@ -88,3 +98,11 @@ same CSV and dataset.
   them in.
 - No key, token or `.env` file is packaged or logged; the prompt and the transcript never
   contain credentials.
+
+## Author
+
+**Elsayed Elmandoh**
+
+- Site: [https://elsayedelmandoh.github.io/](https://elsayedelmandoh.github.io/)
+- GitHub: [https://github.com/elsayedelmandoh](https://github.com/elsayedelmandoh)
+- LinkedIn: [https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/](https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/)
