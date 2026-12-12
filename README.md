@@ -35,6 +35,16 @@ The deliverables are in [`docs/deliverables/`](./docs/deliverables/): `code.zip`
 | Cost at list rates | USD 2.44 (USD 0.0049 per request); the run was on the free tier, so nothing was charged |
 | Model | `gemini-3.5-flash-lite`, one call per four requests |
 
+### Results at a glance
+
+![Bar chart of the evaluator verdicts across the 500 scored cases](./docs/assets/verdicts.png)
+
+496 pass, 2 warn, 2 fail across the 500 scored cases; the warn and fail bars are hairlines at this scale.
+
+![Bar chart of total input and output tokens, and a histogram of tokens per model call](./docs/assets/tokens.png)
+
+3,136,567 tokens over 157 answered calls, mean 19,978 and median 19,988 per call; USD 2.44 at list rates, nothing charged on the free tier.
+
 ## Key Features
 
 **Evidence assembled in Python, not by the model.** For each request the agent joins the campaign
