@@ -1,0 +1,4 @@
+# The solution uses only the Python standard library (urllib for HTTP, sqlite3 for the dataset,
+# csv/json for IO). No third-party packages are required to reproduce output.csv.
+
+# Optional, only if you re-run the evaluator or validator inside a venv that also installs them:

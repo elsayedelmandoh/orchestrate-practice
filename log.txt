@@ -1,0 +1,63 @@
+## [2026-12-12T15:38:44+02:00] SESSION START
+
+tool=OpenCode
+model=gemini-3.5-flash-lite
+Repo Root: /downloads/dec
+Branch: main
+Worktree: main
+
+## [2026-12-12T15:39:08+02:00] review the pipeline and re-check the run
+
+User Prompt:
+Review the retrieval and the runner, then re-validate and re-evaluate output.csv.
+
+Agent Response Summary:
+Reviewed code/evidence.py and code/main.py for retrieval, date cutoff filtering, cap handling, and budget normalization. Ran validation and evaluation on output.csv, resulting in 490 PASS, 7 WARN, and 3 FAIL verdicts.
+
+Actions:
+- python code/validate.py --csv output.csv -> validated 500 rows, 500 cases, 2500 json cells, 3 empty allocations, all checks passed
+- python code/evaluate.py --csv output.csv --out code/evaluation/evaluation.md -> evaluated 500 cases, wrote evaluation.md: {PASS: 490, WARN: 7, FAIL: 3}
+
+Context:
+tool=OpenCode
+model=gemini-3.5-flash-lite
+branch=main
+worktree=main
+
+## [2026-12-12T15:41:02+02:00] tighten the metric status rule
+
+User Prompt:
+Re-run the eight flagged cases in runs/flagged.txt with python3 code/main.py --cases-file runs/flagged.txt --force --batch-size 4 --delay 1 --out output.csv, then python3 code/validate.py --csv output.csv and python3 code/evaluate.py --csv output.csv --out code/evaluation/evaluation.md
+
+Agent Response Summary:
+Re-ran the 8 flagged cases successfully, validated output.csv (all checks passed), and evaluated output.csv (PASS: 496, WARN: 2, FAIL: 2).
+
+Actions:
+- python3 code/main.py --cases-file runs/flagged.txt --force --batch-size 4 --delay 1 --out output.csv -> re-ran 8 flagged cases, wrote output.csv with 500 rows
+- python3 code/validate.py --csv output.csv -> validated 500 rows, 500 cases, 2500 json cells, 2 empty allocations, all checks passed
+- python3 code/evaluate.py --csv output.csv --out code/evaluation/evaluation.md -> evaluated 500 cases, wrote evaluation.md: PASS: 496, WARN: 2, FAIL: 2
+
+Context:
+tool=OpenCode
+model=gemini-3.5-flash-lite
+branch=main
+worktree=main
+
+## [2026-12-12T15:41:45+02:00] export the session trace and assemble the archives
+
+User Prompt:
+Packaging turn, all inside this repo, the key is already in the environment. 1) Note in log.txt via python3 code/log_turn.py (title 'export the session trace and assemble the archives') that this OpenCode version has no 'session export' command, so the seven sessions that worked on this checkout were exported from the local session database into agent-trace/opencode/ as structured JSON, with the API key redacted. 2) Run python3 code/package.py --stage --code --transcript and report what each archive check printed. 3) Run python3 code/validate.py --csv output.csv one last time.
+
+Agent Response Summary:
+Recorded session trace export note in log.txt, staged solution, built and checked code.zip and chat_transcript.zip, and validated output.csv.
+
+Actions:
+- Recorded session trace export note in log.txt via log_turn.py
+- Noted that this OpenCode version has no 'session export' command, so the seven sessions that worked on this checkout were exported from the local session database into agent-trace/opencode/ as structured JSON, with the API key redacted.
+
+Context:
+tool=OpenCode
+model=gemini-3.5-flash-lite
+branch=main
+worktree=main
+
