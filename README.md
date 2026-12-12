@@ -45,6 +45,27 @@ The deliverables are in [`docs/deliverables/`](./docs/deliverables/): `code.zip`
 
 3,136,567 tokens over 157 answered calls, mean 19,978 and median 19,988 per call; USD 2.44 at list rates, nothing charged on the free tier.
 
+## Submission
+
+HackerRank Orchestrate, December 2026, challenge "Are the Campaigns Working?"
+([challenge page](https://www.hackerrank.com/contests/hackerrank-orchestrate-december26/challenges/are-the-campaigns-working)).
+The challenge closed on Sunday 13 December 2026 at 14:30 EET.
+
+| Field | Value |
+| --- | --- |
+| Submitted | Saturday 12 December 2026, 16:20 EET (14:20 UTC) |
+| `code.zip` | 440,012 bytes |
+| `output.csv` | 1,315,843 bytes |
+| `chat_transcript.zip` | 395,834 bytes |
+| Repository state sent | branch `orchestrate-december-submission` at commit `57d9d6b` |
+
+The page said "Solution Submitted" and "Your solution has been received." and showed no
+submission ID. A final submission cannot be changed on HackerRank; files could be replaced
+only before the final Submit.
+
+[`docs/submission.md`](./docs/submission.md) holds the full record: the confirmation wording,
+the interview deadline, the rules that shaped the deliverable and the repository details.
+
 ## Key Features
 
 **Evidence assembled in Python, not by the model.** For each request the agent joins the campaign
