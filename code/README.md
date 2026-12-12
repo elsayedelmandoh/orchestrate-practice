@@ -31,12 +31,16 @@ the code hardcodes a case, a label, a file name or an expected answer.
 ## One command to reproduce `output.csv`
 
 ```bash
-python code/main.py --delay 1
+python3 code/main.py --batch-size 4 --delay 1
 ```
 
 That writes `output.csv` at the repository root, one row per scored request, in input order,
-rewriting the file after every row so an interrupted run loses at most one row. Re-running
-skips rows already present; `--force` redoes them.
+rewriting the file after every batch of four so an interrupted run loses at most one batch.
+Re-running skips rows already present; `--force` redoes them.
+
+Four requests per call is what keeps the run inside a free tier of 500 requests a day: the full
+set costs 158 calls instead of 500. `--batch-size 1` gives one request per call when quality
+matters more than the call budget.
 
 Useful switches: `--limit 3` for a smoke test, `--case case_36` for one request,
 `--dry-run --case case_36` to print the rendered prompt without spending a model call,
