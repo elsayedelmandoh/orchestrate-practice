@@ -168,5 +168,3 @@ up in [`code/DESIGN.md`](./code/DESIGN.md) and are the obvious place to start.
 - Site: [https://elsayedelmandoh.github.io/](https://elsayedelmandoh.github.io/)
 - GitHub: [https://github.com/elsayedelmandoh](https://github.com/elsayedelmandoh)
 - LinkedIn: [https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/](https://www.linkedin.com/in/elsayed-elmandoh-b5849a1b8/)
-
-Built with an AI agent.
